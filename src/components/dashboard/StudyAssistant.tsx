@@ -1,25 +1,33 @@
+
 "use client"
 
 import * as React from "react"
-import { Send, Sparkles, Plus, Book, Bookmark, Info } from "lucide-react"
+import { Send, Sparkles, Plus, Book, Bookmark, Info, GripHorizontal } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { aiStudyAssistantQuestionAnswering } from "@/ai/flows/ai-study-assistant-question-answering"
+import { useToast } from "@/hooks/use-toast"
 
 interface Message {
   role: 'user' | 'assistant';
   content: string;
 }
 
-export function StudyAssistant() {
+interface StudyAssistantProps {
+  onDragStart?: (e: React.MouseEvent) => void;
+  isDragging?: boolean;
+}
+
+export function StudyAssistant({ onDragStart, isDragging }: StudyAssistantProps) {
   const [messages, setMessages] = React.useState<Message[]>([
     { role: 'assistant', content: 'Hello! I am your AI Study Assistant. Mention a subject or ask me anything to get started.' }
   ]);
   const [input, setInput] = React.useState('');
   const [isTyping, setIsTyping] = React.useState(false);
+  const { toast } = useToast();
 
   const handleSend = async () => {
     if (!input.trim()) return;
@@ -36,30 +44,70 @@ export function StudyAssistant() {
     } catch (error) {
       console.error(error);
       setMessages(prev => [...prev, { role: 'assistant', content: "Sorry, I encountered an error processing that request." }]);
+      toast({
+        variant: "destructive",
+        title: "Assistant Error",
+        description: "Could not connect to the AI brain.",
+      });
     } finally {
       setIsTyping(false);
     }
   };
 
+  const handleInsightSave = (title: string) => {
+    toast({
+      title: "Insight Saved",
+      description: `"${title}" has been added to your collection.`,
+    });
+  };
+
   return (
-    <div className="flex h-full gap-4">
+    <div className="flex h-full gap-4 group">
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col glass-card rounded-xl overflow-hidden">
-        <div className="p-4 border-b border-white/10 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+      <div className={cn(
+        "flex-1 flex flex-col glass-card rounded-xl overflow-hidden transition-shadow",
+        isDragging && "shadow-2xl border-primary/20"
+      )}>
+        <div 
+          className="p-4 border-b border-white/10 flex items-center justify-between cursor-default select-none"
+          onMouseDown={(e) => {
+            // Only trigger drag if clicking the header background or specific icon
+            if (e.target === e.currentTarget || (e.target as HTMLElement).closest('.drag-handle')) {
+              onDragStart?.(e);
+            }
+          }}
+        >
+          <div className="flex items-center gap-2 drag-handle">
             <div className="p-2 nebula-gradient rounded-lg shadow-inner">
               <Sparkles size={18} className="text-white" />
             </div>
             <div>
-              <h3 className="font-semibold text-sm">Nebula AI Brain</h3>
+              <h3 className="font-semibold text-sm flex items-center gap-2">
+                Nebula AI Brain
+                <GripHorizontal className="w-3 h-3 text-muted-foreground/50 lg:hidden" />
+              </h3>
               <p className="text-[10px] text-muted-foreground uppercase tracking-widest flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> Live Context Enabled
               </p>
             </div>
           </div>
           <div className="flex gap-2">
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground"><Info size={16} /></Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground"><Plus size={16} /></Button>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-8 w-8 text-muted-foreground active:scale-90"
+              onClick={() => toast({ title: "Brain Info", description: "Powered by Gemini 1.5 Flash." })}
+            >
+              <Info size={16} />
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-8 w-8 text-muted-foreground active:scale-90"
+              onClick={() => toast({ title: "New Session", description: "Chat history cleared (visual only)." })}
+            >
+              <Plus size={16} />
+            </Button>
           </div>
         </div>
 
@@ -85,10 +133,18 @@ export function StudyAssistant() {
                   {msg.content}
                   {msg.role === 'assistant' && msg.content.includes("subject") && (
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <Badge variant="secondary" className="bg-white/10 hover:bg-white/20 cursor-pointer gap-1 px-2 py-0.5 border-white/5">
+                      <Badge 
+                        onClick={() => setInput("Tell me about Quantum Physics")}
+                        variant="secondary" 
+                        className="bg-white/10 hover:bg-white/20 cursor-pointer gap-1 px-2 py-0.5 border-white/5 active:scale-95"
+                      >
                         <Book size={12} /> Quantum Physics
                       </Badge>
-                      <Badge variant="secondary" className="bg-white/10 hover:bg-white/20 cursor-pointer gap-1 px-2 py-0.5 border-white/5">
+                      <Badge 
+                        onClick={() => setInput("I need help with Calculus III")}
+                        variant="secondary" 
+                        className="bg-white/10 hover:bg-white/20 cursor-pointer gap-1 px-2 py-0.5 border-white/5 active:scale-95"
+                      >
                         <Book size={12} /> Calculus III
                       </Badge>
                     </div>
@@ -122,7 +178,7 @@ export function StudyAssistant() {
             />
             <Button 
               size="icon" 
-              className="absolute right-1 top-1 h-9 w-9 rounded-lg"
+              className="absolute right-1 top-1 h-9 w-9 rounded-lg active:scale-90"
               onClick={handleSend}
               disabled={isTyping}
             >
@@ -145,10 +201,14 @@ export function StudyAssistant() {
                 { title: "Chain Rule Refresher", date: "Yesterday", color: "border-l-purple-400" },
                 { title: "Organic Chem Reaction Map", date: "3d ago", color: "border-l-emerald-400" },
               ].map((item, i) => (
-                <div key={i} className={cn(
-                  "p-3 rounded-lg bg-white/5 border-l-2 border border-white/5 hover:border-white/20 transition-all cursor-pointer group",
-                  item.color
-                )}>
+                <div 
+                  key={i} 
+                  onClick={() => handleInsightSave(item.title)}
+                  className={cn(
+                    "p-3 rounded-lg bg-white/5 border-l-2 border border-white/5 hover:border-white/20 transition-all cursor-pointer group active:scale-[0.98]",
+                    item.color
+                  )}
+                >
                   <p className="text-sm font-medium mb-1 group-hover:text-primary transition-colors">{item.title}</p>
                   <p className="text-[10px] text-muted-foreground uppercase">{item.date}</p>
                 </div>
