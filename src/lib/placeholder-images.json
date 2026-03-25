@@ -1,3 +1,16 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-bg",
+      "description": "Abstract purple and blue nebula background",
+      "imageUrl": "https://picsum.photos/seed/nebula1/1920/1080",
+      "imageHint": "nebula space"
+    },
+    {
+      "id": "avatar-user",
+      "description": "Professional avatar placeholder",
+      "imageUrl": "https://picsum.photos/seed/user123/150/150",
+      "imageHint": "professional avatar"
+    }
+  ]
 }
