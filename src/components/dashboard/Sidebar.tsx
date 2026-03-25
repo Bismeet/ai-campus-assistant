@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -62,7 +63,12 @@ const SidebarItem = ({ icon: Icon, label, isActive, isCollapsed, onClick }: Side
   )
 }
 
-export function Sidebar({ className }: { className?: string }) {
+interface SidebarProps {
+  className?: string;
+  onNavigate?: (item: string) => void;
+}
+
+export function Sidebar({ className, onNavigate }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = React.useState(false);
   const [activeItem, setActiveItem] = React.useState("Dashboard");
 
@@ -74,6 +80,13 @@ export function Sidebar({ className }: { className?: string }) {
     { icon: Zap, label: "Exam Mode" },
     { icon: Settings, label: "Settings" },
   ];
+
+  const handleItemClick = (label: string) => {
+    setActiveItem(label);
+    if (label !== "Dashboard" && onNavigate) {
+      onNavigate(label);
+    }
+  };
 
   return (
     <aside 
@@ -123,7 +136,7 @@ export function Sidebar({ className }: { className?: string }) {
             label={item.label}
             isActive={activeItem === item.label}
             isCollapsed={isCollapsed}
-            onClick={() => setActiveItem(item.label)}
+            onClick={() => handleItemClick(item.label)}
           />
         ))}
       </div>
